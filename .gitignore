@@ -1,0 +1,11 @@
+dist/
+ui-preview*.png
+ui-live.png
+*.user
+*.suo
+.vs/
+.ns-data/
+.ns-preview-profile/
+ns-scan.txt
+ns-scan.json
+official-links.csv

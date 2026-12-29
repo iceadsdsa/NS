@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256">
+  <title>NS</title>
+  <defs>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="108" y2="128">
+      <stop offset="0" stop-color="#60deff"/>
+      <stop offset=".23" stop-color="#3259b5"/>
+      <stop offset=".57" stop-color="#11173a"/>
+      <stop offset="1" stop-color="#755dff"/>
+    </linearGradient>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="100" y2="128">
+      <stop offset="0" stop-color="#104880"/>
+      <stop offset=".31" stop-color="#10234e"/>
+      <stop offset=".58" stop-color="#080f29"/>
+      <stop offset=".78" stop-color="#10163e"/>
+      <stop offset="1" stop-color="#352787"/>
+    </linearGradient>
+    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="30" y1="34" x2="13" y2="94">
+      <stop offset="0" stop-color="#0787ba"/>
+      <stop offset=".57" stop-color="#27ddff"/>
+      <stop offset="1" stop-color="#66fff2"/>
+    </linearGradient>
+    <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="30" y1="34" x2="63" y2="94">
+      <stop offset="0" stop-color="#e4ffff"/>
+      <stop offset=".42" stop-color="#78f6ff"/>
+      <stop offset="1" stop-color="#308cfa"/>
+    </linearGradient>
+    <linearGradient id="spine" gradientUnits="userSpaceOnUse" x1="72" y1="34" x2="59" y2="94">
+      <stop offset="0" stop-color="#9dfcff"/>
+      <stop offset=".48" stop-color="#459bff"/>
+      <stop offset="1" stop-color="#4031da"/>
+    </linearGradient>
+    <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="93" y1="34" x2="85" y2="94">
+      <stop offset="0" stop-color="#b6f9ff"/>
+      <stop offset=".37" stop-color="#57bcff"/>
+      <stop offset=".75" stop-color="#7884ff"/>
+      <stop offset="1" stop-color="#ad83ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#rim)" d="M42 2 H86 C115 2 126 13 126 42 V86 C126 115 115 126 86 126 H42 C13 126 2 115 2 86 V42 C2 13 13 2 42 2Z"/>
+  <path fill="url(#base)" d="M42 4 H86 C114 4 124 14 124 42 V86 C124 114 114 124 86 124 H42 C14 124 4 114 4 86 V42 C4 14 14 4 42 4Z"/>
+  <path fill="url(#left)" d="M25 36 H38 L28 92 H15Z"/>
+  <path fill="url(#spine)" d="M55 36 H68 L58 92 H45Z"/>
+  <path fill="url(#face)" d="M25 36 H39 L58 92 H44Z"/>
+  <path fill="url(#right)" d="M114 36 L105 48 H90 C86 48 84 50 83 53 Q82 57 88 58 L96 60 C106 62 110 67 108 76 Q105 92 87 92 H63 L72 80 H89 Q95 80 96 75 Q97 71 91 70 L82 68 Q68 65 71 52 Q74 36 92 36Z"/>
+</svg>

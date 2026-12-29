@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f6fa">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <script>
+    try {
+      const qTheme = new URLSearchParams(location.search).get("theme");
+      document.querySelector('meta[name="color-scheme"]').content = qTheme || localStorage.getItem("ns-color-scheme") || "light dark";
+    } catch {}
+    const scheme = document.querySelector('meta[name="color-scheme"]').content;
+    document.documentElement.dataset.resolvedTheme = scheme === "dark" || (scheme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  </script>
+  <title>NS · 本地环境扫描与诊断</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="主侧边栏">
+      <div class="brand-header">
+        <img class="brand-mark" src="/icon.svg" width="36" height="36" alt="">
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <span class="brand-name">NS</span>
+            <span class="brand-ver-pill">v2.0</span>
+          </div>
+          <span class="brand-sub" data-i18n="brandSub">环境扫描与诊断</span>
+        </div>
+      </div>
+
+      <nav class="primary-nav" aria-label="页面导航">
+        <button type="button" class="nav-item" data-nav="overview" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="6.2" height="6.2" rx="1.6" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="11.3" y="2.5" width="6.2" height="6.2" rx="1.6" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="2.5" y="11.3" width="6.2" height="6.2" rx="1.6" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="11.3" y="11.3" width="6.2" height="6.2" rx="1.6" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span class="nav-label" data-i18n="navOverview">环境概览</span>
+          <span class="nav-badge" id="nav-count-env">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav="health">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M2.5 10H5.8L8.1 4.5L11.9 15.5L14.2 10H17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="nav-label" data-i18n="navHealth">PATH 诊断</span>
+          <span class="nav-badge nav-badge-warn" id="nav-count-issues" hidden>0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav="catalog">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 3V12.5M10 12.5L6.5 9M10 12.5L13.5 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3.5 14.5V15.5C3.5 16.3284 4.17157 17 5 17H15C15.8284 17 16.5 16.3284 16.5 15.5V14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <span class="nav-label" data-i18n="navCatalog">官方下载</span>
+          <span class="nav-badge nav-badge-muted" id="nav-count-catalog">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav="about">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.3" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M10 9.2V13.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <circle cx="10" cy="6.5" r="1" fill="currentColor"/>
+          </svg>
+          <span class="nav-label" data-i18n="navAbout">关于</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <section class="host-pulse-card" aria-label="本机资源">
+          <div class="pulse-header">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span class="pulse-host" id="sidebar-host-name">LOCALHOST</span>
+          </div>
+          <div class="pulse-cpu" id="sidebar-cpu-name" data-i18n="detectingHardware">读取硬件信息…</div>
+          <div class="pulse-meter-group">
+            <div class="pulse-meter-label">
+              <span data-i18n="sysMemory">内存</span>
+              <span class="mono-num" id="sidebar-mem-text">--%</span>
+            </div>
+            <div class="mini-bar" aria-hidden="true">
+              <div class="mini-bar-fill" id="sidebar-mem-bar" style="--pct: 0%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="pref-controls">
+          <button type="button" class="pref-btn" id="btn-theme-toggle" aria-label="切换深浅色主题">
+            <svg class="icon-sun" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="3.6" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M10 2.3V4.2M10 15.8V17.7M2.3 10H4.2M15.8 10H17.7M4.55 4.55L5.9 5.9M14.1 14.1L15.45 15.45M15.45 4.55L14.1 5.9M5.9 14.1L4.55 15.45" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+              <path d="M15.8 12.6A6.6 6.6 0 0 1 7.4 4.2a6.6 6.6 0 1 0 8.4 8.4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span id="theme-btn-label">浅色</span>
+          </button>
+          <button type="button" class="pref-btn pref-btn-lang" id="btn-lang-toggle" aria-label="切换界面语言">
+            <span class="mono-num" id="lang-btn-label">EN</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace-column">
+      <main class="views-stage" id="main-content">
+        <div class="sr-only" role="status" aria-live="polite" id="sr-announcer"></div>
+
+        <!-- 视图 1：环境概览 -->
+        <section class="spa-view view-overview-layout" id="view-overview" aria-labelledby="heading-overview">
+          <header class="view-header">
+            <div class="view-title-block">
+              <h1 id="heading-overview" data-i18n="overviewTitle">开发环境</h1>
+              <p class="view-subtitle" data-i18n="overviewSubtitle">语言运行时、开发工具、数据库与科研环境</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn btn-secondary" id="btn-export-trigger" popovertarget="export-popover">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                  <path d="M6.5 9.5L10 13L13.5 9.5M10 3V12.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M4 15.8H16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                </svg>
+                <span data-i18n="exportReport">导出</span>
+                <svg class="btn-caret" viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
+                  <path d="M4.5 6.5L8 10L11.5 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <div id="export-popover" popover="auto" class="anchored-popover">
+                <button type="button" class="popover-action" data-export="copy-md">
+                  <span class="popover-action-title" data-i18n="expCopyMd">复制 Markdown 摘要</span>
+                  <span class="popover-action-sub" data-i18n="expCopyMdSub">粘贴到文档或工单</span>
+                </button>
+                <button type="button" class="popover-action" data-export="save-md">
+                  <span class="popover-action-title" data-i18n="expSaveMd">Markdown 报告</span>
+                  <span class="popover-action-sub" data-i18n="expSaveMdSub">.md · 含硬件、环境与 PATH</span>
+                </button>
+                <button type="button" class="popover-action" data-export="save-json">
+                  <span class="popover-action-title" data-i18n="expSaveJson">JSON 数据</span>
+                  <span class="popover-action-sub" data-i18n="expSaveJsonSub">.json · 完整原始字段</span>
+                </button>
+                <button type="button" class="popover-action" data-export="save-txt">
+                  <span class="popover-action-title" data-i18n="expSaveTxt">纯文本清单</span>
+                  <span class="popover-action-sub" data-i18n="expSaveTxtSub">.txt · 按技术栈分组</span>
+                </button>
+              </div>
+
+              <button type="button" class="btn btn-primary" id="btn-scan">
+                <svg class="scan-glyph" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                  <path d="M16.2 10A6.2 6.2 0 1 1 14.3 5.5M16.3 3.6V6.8H13.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span id="btn-scan-text" data-i18n="scanNow">重新扫描</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label" data-i18n="kpiEnvTotal">已识别环境</span>
+                <span class="kpi-icon kpi-icon-emerald" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M3.5 6.5L10 3L16.5 6.5L10 10L3.5 6.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 10.5L10 14L16.5 10.5M3.5 14L10 17.5L16.5 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <div class="kpi-value mono-num" id="kpi-total-count">0</div>
+              <div class="kpi-foot" id="kpi-total-sub" data-i18n="kpiEnvSubWait">正在扫描…</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label" data-i18n="kpiStackCount">技术栈</span>
+                <span class="kpi-icon kpi-icon-blue" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none"><circle cx="6.5" cy="6.5" r="2.8" stroke="currentColor" stroke-width="1.6"/><circle cx="13.8" cy="6.5" r="2.8" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="13.8" r="2.8" stroke="currentColor" stroke-width="1.6"/></svg>
+                </span>
+              </div>
+              <div class="kpi-value mono-num" id="kpi-lang-count">0</div>
+              <div class="stack-bar" id="kpi-stack-bar" aria-hidden="true"></div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label" data-i18n="kpiPathReady">PATH 可用</span>
+                <span class="kpi-icon kpi-icon-violet" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M4 6.5L8 10L4 13.5M10 13.5H16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <div class="kpi-value mono-num" id="kpi-inpath-count">0</div>
+              <div class="kpi-foot" id="kpi-inpath-sub" data-i18n="kpiPathSub">可在终端直接调用</div>
+            </article>
+
+            <article class="kpi-card kpi-card-interactive" id="kpi-health-card">
+              <div class="kpi-top">
+                <span class="kpi-label" data-i18n="kpiHealthScore">健康分</span>
+                <span class="kpi-icon kpi-icon-amber" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M10 2.6L12.2 7.1L17.2 7.8L13.6 11.3L14.4 16.3L10 14L5.6 16.3L6.4 11.3L2.8 7.8L7.8 7.1L10 2.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value mono-num" id="kpi-health-val">--</span>
+                <span class="kpi-unit">/ 100</span>
+              </div>
+              <button type="button" class="kpi-link-btn" id="btn-jump-health">
+                <span id="kpi-health-sub" data-i18n="kpiHealthJump">查看 PATH 诊断</span>
+                <span class="kpi-link-arrow" aria-hidden="true">→</span>
+              </button>
+            </article>
+          </div>
+
+          <div class="filter-panel">
+            <div class="category-strip" id="env-category-pills" role="group" aria-label="按技术栈筛选"></div>
+            <search class="search-box">
+              <svg class="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.6" stroke="currentColor" stroke-width="1.7"/>
+                <path d="M13.3 13.3L16.8 16.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+              <input type="search" id="env-search-input" class="search-input" aria-label="搜索环境" placeholder="搜索名称、版本或路径">
+              <kbd class="search-kbd" aria-hidden="true">Ctrl F</kbd>
+              <button type="button" class="search-clear" id="env-search-clear" hidden aria-label="清空搜索">✕</button>
+            </search>
+          </div>
+
+          <div class="surface-card table-card">
+            <div tabindex="0" role="region" aria-labelledby="env-table-caption" class="table-wrapper" id="env-table-region">
+              <table id="env-table" class="data-table env-main-table">
+                <caption id="env-table-caption" class="sr-only">本机开发环境清单</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" data-type="text" aria-sort="ascending" class="col-env-name">
+                      <button type="button" aria-description="Sortable" commandfor="env-table" command="--sort">
+                        <span data-i18n="colEnvName">名称</span>
+                        <svg class="sort-indicator" viewBox="0 0 14 14" width="12" height="12" fill="none" aria-hidden="true">
+                          <path class="sort-neutral" d="M4.5 5.2L7 2.7L9.5 5.2M4.5 8.8L7 11.3L9.5 8.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path class="sort-active" d="M7 2.8V11.2M7 2.8L4 5.8M7 2.8L10 5.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-type="text" class="col-env-cat">
+                      <button type="button" aria-description="Sortable" commandfor="env-table" command="--sort">
+                        <span data-i18n="colCategory">分类</span>
+                        <svg class="sort-indicator" viewBox="0 0 14 14" width="12" height="12" fill="none" aria-hidden="true">
+                          <path class="sort-neutral" d="M4.5 5.2L7 2.7L9.5 5.2M4.5 8.8L7 11.3L9.5 8.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path class="sort-active" d="M7 2.8V11.2M7 2.8L4 5.8M7 2.8L10 5.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-type="version" class="col-env-ver">
+                      <button type="button" aria-description="Sortable" commandfor="env-table" command="--sort">
+                        <span data-i18n="colVersion">版本</span>
+                        <svg class="sort-indicator" viewBox="0 0 14 14" width="12" height="12" fill="none" aria-hidden="true">
+                          <path class="sort-neutral" d="M4.5 5.2L7 2.7L9.5 5.2M4.5 8.8L7 11.3L9.5 8.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path class="sort-active" d="M7 2.8V11.2M7 2.8L4 5.8M7 2.8L10 5.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-type="text" class="col-env-path">
+                      <button type="button" aria-description="Sortable" commandfor="env-table" command="--sort">
+                        <span data-i18n="colInstallPath">安装位置</span>
+                        <svg class="sort-indicator" viewBox="0 0 14 14" width="12" height="12" fill="none" aria-hidden="true">
+                          <path class="sort-neutral" d="M4.5 5.2L7 2.7L9.5 5.2M4.5 8.8L7 11.3L9.5 8.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path class="sort-active" d="M7 2.8V11.2M7 2.8L4 5.8M7 2.8L10 5.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" class="th-plain col-env-src" data-i18n="colSources">来源</th>
+                    <th scope="col" class="th-plain th-actions col-env-act" data-i18n="colActions">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="env-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="empty-state" id="env-empty-state">
+              <div class="empty-orb" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+                  <circle cx="11" cy="11" r="6.8" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="M16.2 16.2L20.5 20.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <h2 class="empty-title" id="env-empty-title" data-i18n="scanningNow">正在扫描…</h2>
+              <p class="empty-desc" id="env-empty-desc" data-i18n="kpiEnvSubWait">正在扫描…</p>
+              <button type="button" class="btn btn-secondary" id="btn-reset-env-filter" hidden data-i18n="resetFilter">重置筛选</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 视图 2：系统与 PATH 诊断 -->
+        <section class="spa-view view-scroll-flow is-inactive" id="view-health" aria-labelledby="heading-health" inert>
+          <header class="view-header">
+            <div class="view-title-block">
+              <h1 id="heading-health" data-i18n="healthTitle">系统与 PATH 诊断</h1>
+              <p class="view-subtitle" data-i18n="healthSubtitle">检测失效目录、重复条目与商店占位别名</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn btn-secondary" id="btn-rescan-health">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
+                  <path d="M16.2 10A6.2 6.2 0 1 1 14.3 5.5M16.3 3.6V6.8H13.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span data-i18n="refreshDiag">刷新</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="health-top-grid">
+            <article class="surface-card sys-spec-card">
+              <h2 class="card-section-title" data-i18n="sysSpecHeading">系统与硬件</h2>
+              <dl class="spec-dl">
+                <div class="spec-row"><dt data-i18n="specOs">系统</dt><dd id="spec-os-val">--</dd></div>
+                <div class="spec-row"><dt data-i18n="specCpu">处理器</dt><dd id="spec-cpu-val">--</dd></div>
+                <div class="spec-row"><dt data-i18n="specHost">主机 / 用户</dt><dd id="spec-host-val">--</dd></div>
+                <div class="spec-row">
+                  <dt data-i18n="specRam">内存</dt>
+                  <dd class="spec-ram-dd">
+                    <span class="mono-num" id="spec-ram-val">--</span>
+                    <div class="mini-bar"><div class="mini-bar-fill" id="spec-ram-bar" style="--pct: 0%;"></div></div>
+                  </dd>
+                </div>
+                <div class="spec-row"><dt data-i18n="specSelfMem">NS 占用</dt><dd><span class="pill-ok mono-num" id="spec-ns-mem">-- MB</span></dd></div>
+              </dl>
+            </article>
+
+            <article class="surface-card sys-disk-card">
+              <h2 class="card-section-title" data-i18n="diskHeading">磁盘</h2>
+              <div class="disk-list" id="disk-list-container"></div>
+            </article>
+          </div>
+
+          <details class="surface-card disclosure-card" id="env-vars-details">
+            <summary class="disclosure-summary">
+              <div class="disclosure-title-group">
+                <span class="disclosure-title" data-i18n="envVarsHeading">开发环境变量</span>
+                <span class="chip-count mono-num" id="env-vars-active-badge">0 / 14</span>
+                <span class="disclosure-hint" id="env-vars-hint"></span>
+              </div>
+              <span class="disclosure-chevron" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="15" height="15" fill="none">
+                  <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </summary>
+            <div class="env-zoom" style="flex-wrap: wrap">
+              <button type="button" class="row-btn" id="env-guide" aria-haspopup="dialog" aria-controls="env-guide-dialog" data-i18n="envGuide">配置教程</button>
+              <button type="button" class="row-btn" id="env-configure" data-i18n="envConfigure">配置</button>
+              <button type="button" class="row-btn" id="env-smaller" aria-label="缩小">−</button>
+              <button type="button" class="row-btn mono-num" id="env-reset" aria-label="复位">100%</button>
+              <button type="button" class="row-btn" id="env-larger" aria-label="放大">+</button>
+            </div>
+            <div class="env-vars-grid" id="env-vars-container"></div>
+          </details>
+
+          <div class="surface-card path-diag-card">
+            <div class="path-diag-toolbar">
+              <div class="path-title-wrap">
+                <h2 class="card-section-title" data-i18n="pathDiagHeading">PATH 条目</h2>
+                <div class="path-filter-pills" id="path-filter-group" role="group" aria-label="筛选 PATH 条目">
+                  <button type="button" class="chip is-selected" data-path-filter="all">
+                    <span data-i18n="pfAll">全部</span>
+                    <span class="chip-count" id="pf-count-all">0</span>
+                  </button>
+                  <button type="button" class="chip" data-path-filter="issues">
+                    <span data-i18n="pfIssues">异常</span>
+                    <span class="chip-count" id="pf-count-issues">0</span>
+                  </button>
+                  <button type="button" class="chip" data-path-filter="Machine">
+                    <span data-i18n="pfMachine">系统</span>
+                    <span class="chip-count" id="pf-count-machine">0</span>
+                  </button>
+                  <button type="button" class="chip" data-path-filter="User">
+                    <span data-i18n="pfUser">用户</span>
+                    <span class="chip-count" id="pf-count-user">0</span>
+                  </button>
+                </div>
+              </div>
+              <search class="search-box search-box-compact">
+                <svg class="search-icon" viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
+                  <circle cx="9" cy="9" r="5.6" stroke="currentColor" stroke-width="1.7"/>
+                  <path d="M13.3 13.3L16.8 16.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                </svg>
+                <input type="search" id="path-search-input" class="search-input" aria-label="过滤 PATH" placeholder="过滤目录">
+              </search>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="path-table-caption" class="table-wrapper path-table-wrapper">
+              <table class="data-table path-table">
+                <caption id="path-table-caption" class="sr-only">PATH 诊断表</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="th-plain col-path-status" data-i18n="colPathStatus">状态</th>
+                    <th scope="col" class="th-plain col-path-scope" data-i18n="colPathScope">作用域</th>
+                    <th scope="col" class="th-plain col-path-dir" data-i18n="colPathDir">目录</th>
+                    <th scope="col" class="th-plain col-path-tools" data-i18n="colPathTools">工具</th>
+                    <th scope="col" class="th-plain th-actions col-path-act" data-i18n="colActions">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="path-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 视图 3：官方下载 -->
+        <section class="spa-view view-scroll-flow is-inactive" id="view-catalog" aria-labelledby="heading-catalog" inert>
+          <header class="view-header">
+            <div class="view-title-block">
+              <h1 id="heading-catalog" data-i18n="catalogTitle">官方下载</h1>
+              <p class="view-subtitle" data-i18n="catalogSubtitle">常用开发环境优先，已安装项显示版本。</p>
+            </div>
+            <search class="search-box">
+              <svg class="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.6" stroke="currentColor" stroke-width="1.7"/>
+                <path d="M13.3 13.3L16.8 16.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+              <input type="search" id="catalog-search-input" class="search-input" aria-label="搜索下载目录" placeholder="搜索名称、分类或网址">
+            </search>
+          </header>
+
+          <div class="category-strip" id="catalog-category-pills" role="group" aria-label="按分类筛选"></div>
+          <div class="catalog-grid" id="catalog-cards-grid"></div>
+        </section>
+
+        <!-- 视图 4：关于 -->
+        <section class="spa-view view-scroll-flow is-inactive" id="view-about" aria-labelledby="heading-about" inert>
+          <header class="view-header">
+            <div class="view-title-block">
+              <h1 id="heading-about" data-i18n="aboutTitle">关于 NS</h1>
+            </div>
+          </header>
+
+          <div class="about-grid">
+            <article class="surface-card about-card">
+              <div class="about-hero">
+                <img class="brand-mark brand-mark-lg" src="/icon.svg" width="52" height="52" alt="">
+                <div>
+                  <h2 class="about-prod-name">NS Local Environment Scanner</h2>
+                  <p class="about-prod-ver mono-num">v2.0.0 · WebView2</p>
+                </div>
+              </div>
+              <p class="about-p" data-i18n="aboutIntro">识别本机开发环境，检查 PATH 中的失效目录和重复条目。</p>
+              <div class="shortcut-list">
+                <div class="shortcut-item"><span class="kbd-group"><kbd>F5</kbd></span><span data-i18n="scScan">重新扫描</span></div>
+                <div class="shortcut-item"><span class="kbd-group"><kbd>Ctrl</kbd><kbd>F</kbd></span><span data-i18n="scFind">聚焦搜索框</span></div>
+                <div class="shortcut-item"><span class="kbd-group"><kbd>Esc</kbd></span><span data-i18n="scEsc">关闭弹窗或菜单</span></div>
+              </div>
+            </article>
+
+            <article class="surface-card about-card">
+              <h2 class="card-section-title" data-i18n="aboutArchTitle">扫描与操作</h2>
+              <ul class="feature-check-list">
+                <li>
+                  <span class="check-dot" aria-hidden="true">✓</span>
+                  <div>
+                    <strong data-i18n="archPoint1Title">本地扫描</strong>
+                    <p data-i18n="archPoint1Desc">扫描在本机完成，不上传结果，也不改写环境变量。</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="check-dot" aria-hidden="true">✓</span>
+                  <div>
+                    <strong data-i18n="archPoint2Title">合并重复记录</strong>
+                    <p data-i18n="archPoint2Desc">比对注册表、PATH 和安装目录，合并同一安装的多条记录。</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="check-dot" aria-hidden="true">✓</span>
+                  <div>
+                    <strong data-i18n="archPoint3Title">系统操作</strong>
+                    <p data-i18n="archPoint3Desc">“配置”打开 Windows 环境变量窗口。卸载前需确认，再启动系统登记的卸载程序。</p>
+                  </div>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="statusbar">
+        <div class="status-left">
+          <span class="status-indicator" id="status-dot" aria-hidden="true"></span>
+          <span id="status-message" data-i18n="statusReady">就绪</span>
+        </div>
+        <div class="status-telemetry">
+          <span class="telemetry-item" id="telemetry-scan-time">
+            <span class="telemetry-key" data-i18n="telScan">耗时</span>
+            <strong class="mono-num" id="tel-ms-val">-- ms</strong>
+          </span>
+          <span class="telemetry-sep" aria-hidden="true"></span>
+          <span class="telemetry-item">
+            <span class="telemetry-key" data-i18n="telMem">内存</span>
+            <strong class="mono-num" id="tel-mem-val">-- MB</strong>
+          </span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 环境变量配置教程 -->
+  <dialog id="env-guide-dialog" closedby="any" aria-labelledby="env-guide-title" aria-describedby="env-guide-warning">
+    <div class="modal-card">
+      <header class="modal-header">
+        <h2 id="env-guide-title" class="modal-title" data-i18n="envGuide">配置教程</h2>
+        <form method="dialog">
+          <button value="close" class="icon-close-btn" aria-label="关闭" autofocus>✕</button>
+        </form>
+      </header>
+      <div class="modal-body" tabindex="0" role="region" aria-labelledby="env-guide-title"></div>
+    </div>
+  </dialog>
+
+  <!-- 环境详情 -->
+  <dialog id="detail-dialog" closedby="any" aria-labelledby="detail-dialog-title">
+    <div class="modal-card">
+      <header class="modal-header">
+        <div class="modal-title-group">
+          <div class="env-avatar" id="detail-avatar" aria-hidden="true">N</div>
+          <div>
+            <h1 id="detail-dialog-title" class="modal-title">Environment</h1>
+            <div class="modal-badges" id="detail-badges"></div>
+          </div>
+        </div>
+        <form method="dialog">
+          <button value="close" class="icon-close-btn" aria-label="关闭" autofocus>✕</button>
+        </form>
+      </header>
+
+      <div class="modal-body">
+        <dl class="detail-grid">
+          <div class="detail-item">
+            <dt data-i18n="detVersion">版本</dt>
+            <dd class="mono-num" id="detail-version">--</dd>
+          </div>
+          <div class="detail-item">
+            <dt data-i18n="detPathStatus">PATH</dt>
+            <dd id="detail-inpath">--</dd>
+          </div>
+          <div class="detail-item detail-item-full">
+            <dt data-i18n="detInstallDir">安装目录</dt>
+            <dd class="code-box-row">
+              <code id="detail-path">--</code>
+              <button type="button" class="mini-action-btn" id="btn-detail-open-path" data-i18n="openPath">打开</button>
+            </dd>
+          </div>
+          <div class="detail-item detail-item-full" id="detail-exe-row">
+            <dt data-i18n="detExePath">可执行文件</dt>
+            <dd class="code-box-row"><code id="detail-exe">--</code></dd>
+          </div>
+          <div class="detail-item detail-item-full">
+            <dt data-i18n="detSources">识别来源</dt>
+            <dd class="code-box-row"><code id="detail-source">--</code></dd>
+          </div>
+          <div class="detail-item detail-item-full" id="detail-uninstall-row">
+            <dt data-i18n="detUninstallCmd">卸载命令</dt>
+            <dd class="code-box-row"><code id="detail-uninstall">--</code></dd>
+          </div>
+        </dl>
+      </div>
+
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-danger-ghost" id="btn-detail-uninstall" data-i18n="runUninstaller">卸载…</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-secondary" id="btn-detail-website" data-i18n="openWebsite">官网 ↗</button>
+          <button type="button" class="btn btn-primary" id="btn-detail-open-dir" data-i18n="revealExplorer">定位文件</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- 卸载确认 -->
+  <dialog id="uninstall-dialog" aria-labelledby="uninstall-dialog-title">
+    <div class="modal-card modal-card-confirm">
+      <header class="modal-header">
+        <div class="modal-title-group">
+          <div class="warn-orb" aria-hidden="true">!</div>
+          <h1 id="uninstall-dialog-title" class="modal-title" data-i18n="confirmUninstallTitle">启动官方卸载程序？</h1>
+        </div>
+      </header>
+      <div class="modal-body">
+        <p class="confirm-lead" id="uninstall-confirm-desc"></p>
+        <div class="code-box-row"><code id="uninstall-confirm-cmd"></code></div>
+        <p class="confirm-note" data-i18n="confirmUninstallNote">NS 只调用系统登记的卸载程序，不会直接删除文件。</p>
+      </div>
+      <form method="dialog" class="modal-footer modal-footer-end">
+        <button value="cancel" class="btn btn-secondary" autofocus data-i18n="cancelBtn">取消</button>
+        <button value="confirm" class="btn btn-danger" data-i18n="confirmRunUninstall">继续卸载</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toast-container" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
